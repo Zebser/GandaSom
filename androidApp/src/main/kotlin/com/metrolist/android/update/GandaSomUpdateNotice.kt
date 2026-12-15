@@ -6,6 +6,7 @@
 package com.metrolist.android.update
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -18,6 +19,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.core.content.edit
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.metrolist.android.BuildConfig
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.gs_update_available_message
@@ -27,6 +31,7 @@ import com.metrolist.shared.generated.resources.gs_update_later
 import com.metrolist.shared.network.sharedOkHttpClient
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -40,10 +45,15 @@ private const val LATEST_APK_URL = "https://github.com/Zebser/GandaSom/releases/
 private const val RELEASE_TAG_PREFIX = "gs-"
 private const val PREFS = "ganda_som_update_notice"
 private const val DISMISSED_BUILD = "dismissed_build"
+private const val RECHECK_INTERVAL_MS = 30 * 60 * 1000L
+private const val MIN_CHECK_GAP_MS = 5 * 60 * 1000L
+
+private var lastCheckAt = 0L
 
 /**
  * Ganda Som releases are tagged gs-<GitHub run number>, and each APK carries the run number it was built in,
- * so a higher tag on GitHub means a newer APK. Shows a dialog with the download link once per new build.
+ * so a higher tag on GitHub means a newer APK. Shows a dialog with the download link once per new build,
+ * checking on every return to the foreground and every half hour while open.
  */
 @Composable
 fun GandaSomUpdateNotice() {
@@ -53,10 +63,22 @@ fun GandaSomUpdateNotice() {
     val uriHandler = LocalUriHandler.current
     var newerBuild by remember { mutableStateOf<Int?>(null) }
 
-    LaunchedEffect(Unit) {
-        val latest = latestReleaseBuild() ?: return@LaunchedEffect
-        val dismissed = context.updatePrefs().getInt(DISMISSED_BUILD, 0)
-        if (latest > installedBuild && latest > dismissed) newerBuild = latest
+    val lifecycleOwner = LocalLifecycleOwner.current
+    // The app often stays alive in the background for days, so check again whenever it comes back to the
+    // foreground and every half hour while it stays open, not only on a cold start.
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                // GitHub allows 60 anonymous API calls an hour, so quick app switches reuse the last answer.
+                val sinceLastCheck = SystemClock.elapsedRealtime() - lastCheckAt
+                if (lastCheckAt > 0 && sinceLastCheck < MIN_CHECK_GAP_MS) delay(MIN_CHECK_GAP_MS - sinceLastCheck)
+                lastCheckAt = SystemClock.elapsedRealtime()
+                val latest = latestReleaseBuild()
+                val dismissed = context.updatePrefs().getInt(DISMISSED_BUILD, 0)
+                if (latest != null && latest > installedBuild && latest > dismissed) newerBuild = latest
+                delay(RECHECK_INTERVAL_MS)
+            }
+        }
     }
 
     val build = newerBuild ?: return
