@@ -563,6 +563,26 @@ internal sealed interface AutomotiveMediaItemsApplication {
     ) : AutomotiveMediaItemsApplication
 }
 
+// Unverified media-session requests need an arrival order without cancelling accepted playback.
+internal object PlaybackSelections {
+    private var issued = 0L
+
+    @Volatile
+    var current = 0L
+        private set
+
+    @Synchronized
+    fun reserve(): Long = ++issued
+
+    @Synchronized
+    fun select(reserved: Long? = null): Long {
+        val generation = reserved ?: reserve()
+        if (generation <= current) throw CancellationException()
+        current = generation
+        return generation
+    }
+}
+
 class AutomotivePlaybackRequestGate internal constructor(
     private val queueReplacement: (
         songs: List<SongItem>,
@@ -588,33 +608,30 @@ class AutomotivePlaybackRequestGate internal constructor(
         val songPlaybackMode: AutomotiveSongPlaybackMode? = null,
     )
 
-    private var lastIssuedGeneration = 0L
     private var generation = 0L
     private var pendingApplication: PendingApplication? = null
 
     @Synchronized
     internal fun cancelPendingRequests() {
-        generation = ++lastIssuedGeneration
+        generation = PlaybackSelections.reserve()
         pendingApplication = null
     }
 
     @Synchronized
-    internal fun reserveGeneration(): Long = ++lastIssuedGeneration
-
-    @Synchronized
-    internal fun isCurrentGeneration(requestGeneration: Long): Boolean = requestGeneration == generation
+    internal fun isCurrentGeneration(requestGeneration: Long): Boolean =
+        requestGeneration == generation && requestGeneration == PlaybackSelections.current
 
     @Synchronized
     internal fun start(
         isGuestPlaybackLocked: Boolean,
         reservedGeneration: Long? = null,
     ): Long {
-        val requestGeneration = reservedGeneration ?: ++lastIssuedGeneration
+        val requestGeneration = reservedGeneration ?: PlaybackSelections.reserve()
         if (requestGeneration <= generation) throw CancellationException()
         generation = requestGeneration
         pendingApplication = null
         if (isGuestPlaybackLocked) throw CancellationException()
-        return requestGeneration
+        return PlaybackSelections.select(requestGeneration)
     }
 
     @Synchronized
@@ -630,7 +647,7 @@ class AutomotivePlaybackRequestGate internal constructor(
         songPlaybackMode: AutomotiveSongPlaybackMode? = null,
         canApply: Boolean = true,
     ): MediaSession.MediaItemsWithStartPosition {
-        if (!canApply || requestGeneration != generation || mediaItems.isEmpty()) throw CancellationException()
+        if (!canApply || !isCurrentGeneration(requestGeneration) || mediaItems.isEmpty()) throw CancellationException()
         val originalItems = mediaItems.toList()
         val resolvedItems = originalItems.map { it.withAutomotivePlaybackRequestGeneration(requestGeneration) }
         pendingApplication =
@@ -666,6 +683,7 @@ class AutomotivePlaybackRequestGate internal constructor(
         val requestGeneration = requestGenerations.distinct().singleOrNull() ?: return AutomotiveMediaItemsApplication.Reject
         val pending = pendingApplication
         if (
+            !isCurrentGeneration(requestGeneration) ||
             requestGenerations.size != mediaItems.size ||
             pending?.generation != requestGeneration ||
             pending.resolvedMediaIds != mediaItems.map(MediaItem::mediaId) ||
