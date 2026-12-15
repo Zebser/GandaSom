@@ -6,6 +6,7 @@
 package com.metrolist.android.update
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -45,6 +46,9 @@ private const val RELEASE_TAG_PREFIX = "gs-"
 private const val PREFS = "ganda_som_update_notice"
 private const val DISMISSED_BUILD = "dismissed_build"
 private const val RECHECK_INTERVAL_MS = 30 * 60 * 1000L
+private const val MIN_CHECK_GAP_MS = 5 * 60 * 1000L
+
+private var lastCheckAt = 0L
 
 /**
  * Ganda Som releases are tagged gs-<GitHub run number>, and each APK carries the run number it was built in,
@@ -65,6 +69,10 @@ fun GandaSomUpdateNotice() {
     LaunchedEffect(lifecycleOwner) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while (true) {
+                // GitHub allows 60 anonymous API calls an hour, so quick app switches reuse the last answer.
+                val sinceLastCheck = SystemClock.elapsedRealtime() - lastCheckAt
+                if (lastCheckAt > 0 && sinceLastCheck < MIN_CHECK_GAP_MS) delay(MIN_CHECK_GAP_MS - sinceLastCheck)
+                lastCheckAt = SystemClock.elapsedRealtime()
                 val latest = latestReleaseBuild()
                 val dismissed = context.updatePrefs().getInt(DISMISSED_BUILD, 0)
                 if (latest != null && latest > installedBuild && latest > dismissed) newerBuild = latest
