@@ -507,7 +507,8 @@ internal class AutomotiveMediaLibrary(
             if (identity != currentHomeIdentity()) return@withLock emptyList()
             // Pinned driving playlists come first on Home, where the driver lands, like Spotify's shortcuts.
             val drivingTitle = context.getString(R.string.android_auto_driving_playlists)
-            Settings.shared.getAutomotivePinnedPlaylists().map { pinnedPlaylist(it).withGroupTitle(drivingTitle) } +
+            listOf(shuffleLikesItem().withGroupTitle(drivingTitle)) +
+                Settings.shared.getAutomotivePinnedPlaylists().map { pinnedPlaylist(it).withGroupTitle(drivingTitle) } +
             BlockedContent.filterItems(homeItems).mapNotNull { item ->
                 val mediaItem = if (item is SongItem) song(item) else browseItem(item)
                 mediaItem?.withGroupTitle(homeGroupTitles[item.id])
@@ -2462,6 +2463,22 @@ internal class AutomotiveMediaLibrary(
                 }
         }
     }
+
+    // One tap from Home starts the Liked songs on shuffle, like Spotify's "Liked Songs" shortcut while driving.
+    private fun shuffleLikesItem(): MediaItem =
+        MediaItem
+            .Builder()
+            .setMediaId(AutomotiveMediaIds.shuffle(AutomotiveMediaIds.LIKED))
+            .setMediaMetadata(
+                MediaMetadata
+                    .Builder()
+                    .setTitle(context.getString(R.string.gs_auto_shuffle_likes))
+                    .setArtworkUri("android.resource://${context.packageName}/${R.drawable.auto_lib_liked}".toUri())
+                    .setMediaType(MediaMetadata.MEDIA_TYPE_PLAYLIST)
+                    .setIsBrowsable(false)
+                    .setIsPlayable(true)
+                    .build(),
+            ).build()
 
     private fun shuffleItem(parentId: String): MediaItem =
         MediaItem
