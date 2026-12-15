@@ -318,31 +318,41 @@ fun <T> AdaptiveNavigationScaffold(
     content: @Composable () -> Unit,
 ) {
     val visibleItems = if (isEditing) items else items.filter { it.visible }
+    // Ganda Som's bottom bar follows Spotify: no pill behind the selected tab, just a brighter icon and label.
+    val baseScheme = MaterialTheme.colorScheme
+    val navigationScheme =
+        baseScheme.copy(
+            secondaryContainer = Color.Transparent,
+            onSecondaryContainer = baseScheme.onSurface,
+            secondary = baseScheme.onSurface,
+        )
     val navigationItems: @Composable () -> Unit = {
         visibleItems.forEach { item ->
             val selected = item.key == selectedKey
-            NavigationSuiteItem(
-                selected = selected,
-                onClick = { onSelect(item.key) },
-                icon = {
-                    AnimatedContent(
-                        targetState = selected,
-                        transitionSpec = {
-                            (fadeIn() + scaleIn(initialScale = 0.8f)) togetherWith
-                                (fadeOut() + scaleOut(targetScale = 0.8f))
-                        },
-                        contentKey = { it },
-                    ) { isSelected ->
-                        Icon(
-                            imageVector = if (isSelected) item.selectedIcon else item.icon,
-                            contentDescription = null,
-                        )
-                    }
-                },
-                label = { Text(item.label, fontFamily = MaterialTheme.typography.labelLarge.fontFamily) },
-                modifier = itemModifier(item.key),
-                navigationSuiteType = navigationSuiteType,
-            )
+            MaterialTheme(colorScheme = navigationScheme) {
+                NavigationSuiteItem(
+                    selected = selected,
+                    onClick = { onSelect(item.key) },
+                    icon = {
+                        AnimatedContent(
+                            targetState = selected,
+                            transitionSpec = {
+                                (fadeIn() + scaleIn(initialScale = 0.8f)) togetherWith
+                                    (fadeOut() + scaleOut(targetScale = 0.8f))
+                            },
+                            contentKey = { it },
+                        ) { isSelected ->
+                            Icon(
+                                imageVector = if (isSelected) item.selectedIcon else item.icon,
+                                contentDescription = null,
+                            )
+                        }
+                    },
+                    label = { Text(item.label, fontFamily = MaterialTheme.typography.labelLarge.fontFamily) },
+                    modifier = itemModifier(item.key),
+                    navigationSuiteType = navigationSuiteType,
+                )
+            }
         }
     }
 

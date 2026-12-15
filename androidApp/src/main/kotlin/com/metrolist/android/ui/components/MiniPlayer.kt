@@ -122,7 +122,9 @@ import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.error_occurred
 import com.metrolist.shared.generated.resources.loading
 import com.metrolist.shared.generated.resources.mute
+import com.metrolist.shared.generated.resources.add_to_favorites
 import com.metrolist.shared.generated.resources.next
+import com.metrolist.shared.generated.resources.remove_from_favorites
 import com.metrolist.shared.generated.resources.pause
 import com.metrolist.shared.generated.resources.play
 import com.metrolist.shared.generated.resources.previous
@@ -687,7 +689,7 @@ internal fun MiniPlayerCard(
         } else if (isModern) {
             modernMiniPlayerHeight(LocalDensity.current) / 2
         } else {
-            16.dp
+            8.dp
         }
 
     PlayerSheetSurface(
@@ -1035,6 +1037,8 @@ private fun MiniPlayerContent(
             onSkipNext = onSkipNext,
             isListenTogetherGuest = isListenTogetherGuest,
             isMuted = isMuted,
+            isLiked = SongLikeState.isLikedAsState(currentSong.id),
+            onLike = { onLike(currentSong.id) },
             videoPlayer = videoPlayer,
             showVideo = showVideo,
         )
@@ -1167,6 +1171,8 @@ private fun VintageMiniPlayerContent(
     onSkipNext: () -> Unit,
     isListenTogetherGuest: Boolean,
     isMuted: Boolean,
+    isLiked: Boolean,
+    onLike: () -> Unit,
     videoPlayer: androidx.media3.common.Player?,
     showVideo: Boolean,
 ) {
@@ -1237,6 +1243,20 @@ private fun VintageMiniPlayerContent(
             )
         }
 
+        // Spotify's mini player: like, then play/pause; swipe sideways to skip.
+        IconButton(
+            onClick = onLike,
+            modifier = Modifier.tvFocusHighlight(CircleShape, scale = 1f),
+            shapes = IconButtonDefaults.shapes(),
+        ) {
+            Icon(
+                imageVector = if (isLiked) MetrolistIcons.Rounded.Favorite else MetrolistIcons.Rounded.FavoriteBorder,
+                contentDescription = stringResource(if (isLiked) Res.string.remove_from_favorites else Res.string.add_to_favorites),
+                tint = if (isLiked) MaterialTheme.colorScheme.primary else contentColor,
+                modifier = Modifier.size(24.dp),
+            )
+        }
+
         IconButton(
             onClick = onTogglePlayPause,
             modifier = Modifier.testTag("mini_player_play").tvFocusHighlight(CircleShape, scale = 1f),
@@ -1272,25 +1292,6 @@ private fun VintageMiniPlayerContent(
             }
         }
 
-        Spacer(modifier = Modifier.width(8.dp))
-
-        IconButton(
-            onClick = onSkipNext,
-            enabled = canSkipNext,
-            colors =
-                IconButtonDefaults.iconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                ),
-            modifier = Modifier.testTag("mini_player_skip_next").tvFocusHighlight(CircleShape, scale = 1f),
-            shapes = IconButtonDefaults.shapes(),
-        ) {
-            Icon(
-                imageVector = MetrolistIcons.Rounded.SkipNext,
-                contentDescription = stringResource(Res.string.next),
-                modifier = Modifier.size(28.dp),
-            )
-        }
     }
 }
 
