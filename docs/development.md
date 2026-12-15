@@ -281,6 +281,8 @@ Library filter chips are Tracks, Playlists, Artists, Albums, Podcasts, Downloade
 
 Library observes database changes only while Library or a history playlist is visible and the host lifecycle is started. Returning to Library reloads saved items and aggregates. Opening or playing a history playlist refreshes its period first.
 
+Library's Recently played sort uses the latest visible play of an album track. For playlists it uses only plays recorded from that playlist. Schema 72 adds a nullable playlist ID to each history event. Older events have no playlist origin. Clearing history also clears those rankings.
+
 Library measures its list/grid switcher before the flexible sort and search controls, so long sort labels ellipsize. Desktop Display density uses the same saved column count as Appearance and Android pinch resizing. Downloaded collections place queue status and the playlist filter above the sort/search row. Playlist, album and Library search keep separate scroll states, so clearing a query restores the unfiltered position.
 
 Library Custom sort uses a drag handle over grid artwork or at the end of list rows. Holding elsewhere opens the context menu. Tapping the handle opens movement commands for keyboard, TV and screen readers. The saved order preserves hidden items and other categories; search results and automatic shortcuts cannot be reordered.
@@ -288,6 +290,8 @@ Library Custom sort uses a drag handle over grid artwork or at the end of list r
 In playlist reorder mode, dragging the handle moves a song immediately; holding the row also starts a drag. Tapping the handle opens movement commands. Keep playlist scrolling enabled during a reorder gesture: on desktop, disabling it removes the mouse-scroll pointer node and cancels the child drag.
 
 Playlist sort and direction are shared across ordinary local and remote playlists (authored order, ascending by default). Liked songs (newest first), downloaded and cached collections have their own saved sorting. Re-liking moves a song to the top of Date Added. Remote refreshes update like recency while preserving likes made during the refresh. Local Date Added uses the membership row ID as its insertion sequence; position updates must preserve it.
+
+Library Tracks, playlist tracks and Liked songs can sort by play count or total listening time. Last used sorts playlist tracks and Liked songs by their latest play. Songs without a recorded play stay last in either direction. Downloaded songs can also sort by duration.
 
 Startup recovers Room likes into the settings catalog once, including partial v14 catalogs and signed-in upgrades whose like catalog has not been activated in v14. Recovery keeps the existing order and recency, appends missing rows newest first, and leaves Room liked dates unchanged. Pending v14 unlikes and dislikes exclude stale Room rows. Recovery sends no votes to YouTube; a complete remote refresh remains authoritative. Non-empty activated account catalogs without a YouTube session and restored v14 account catalogs stay unchanged because acknowledged unlikes no longer have pending votes. Signed-in and empty account catalogs still merge missing Room likes once: a startup like refresh can activate the account before recovery runs, likes added afterwards make the catalog non-empty, and a failed refresh would otherwise leave the old likes missing. The next complete refresh removes rows YouTube no longer has. Pending credentials defer recovery. Completed signed-out recovery does not run again when the recovery version changes.
 
@@ -299,9 +303,9 @@ Albums, saved playlists and artist subscriptions stay in Room across the v14 upg
 
 Android playlist removals publish the remaining occurrences before refreshing remote contents. Queued removals revalidate membership under the mutation lock so a deleted row cannot resend its old item ID.
 
-Android and iOS share the add-to-playlist sheet. **Add** submits the song batch to each selected destination; completed ones stay marked and failed ones keep their progress for retry. Duplicate prompts apply per occurrence and destination; **Skip** continues without it. The chooser shades playlists that already contain all selected songs, checking stored membership first and remote membership when the cache is incomplete. Lookup failures leave a playlist selectable.
+Android, desktop and iOS share the add-to-playlist workflow. Before closing, the picker asks about each known duplicate in each playlist. **Add anyway** and **Skip** apply to one occurrence. **Skip all** skips the remaining duplicates across all selected playlists. Saves run in the background in batches of up to 100 songs per playlist. Offline, the app queues new songs for saved YouTube playlists, but extra copies require an online sync. **Retry** resumes unfinished work without resending confirmed additions.
 
-All add-to-playlist pickers share a sort preference independent of library sorting: name, date added, last updated or song count, either direction. Missing metadata sorts last.
+Add-to-playlist pickers default to the Library playlist order, including Recently played. You can also choose manual order or sort by name, date added, last updated or song count in either direction. Missing metadata sorts last.
 
 Playlist membership lookups and complete playlist loads share an account-bound five-minute cache. Acknowledged adds update it without extending expiry; removals, copies and failed edits invalidate it. Offline or incomplete results cannot establish that a song is absent. Local additions commit at most 100 songs at a time and report each committed prefix. Appends use the highest stored position, so gaps are valid.
 
@@ -379,7 +383,7 @@ Unison song and curator attribution links also apply to Lyprio results labeled `
 
 Shared MLX parsing rejects Han text in Lyprio/KUGOU romanization fields, because older KRC responses labeled Chinese translations as romanization. This applies to cached lyrics too; missing romanization is then generated locally.
 
-LyricsPlus and Zemer are not lookup providers. Stored provider settings drop them, and saved lyrics from either remain readable.
+Retired lyrics providers listed in `LyricsProvider` are not lookup providers. Stored provider settings drop them, and saved lyrics from them remain readable.
 
 Each candidate includes cached translations and dictionary-free romanization before display. When romanization dictionary preparation is needed and nothing is displayed, plain lyrics publish first. Enrichment replaces only the displayed entries and keeps source timestamps. Cancelled requests and late enrichment cannot overwrite newer results. Songwriter lookups run independently.
 
@@ -447,6 +451,8 @@ The database uses [Room 3](https://developer.android.com/jetpack/androidx/releas
 
 Schema 67 stores complete remote playlist headers, including creator names, channel links, avatars, views and runtime. Older snapshots fetch once to fill the missing header before reuse. Android finishes this refresh without scrolling when all songs were already stored, and keeps the old snapshot if a page fails. Cached Android playlists use every stored song when computing total runtime.
 
+Schema 71 adds a unique, nullable `playlist.importSourceId`. When an import matches an older local playlist, it saves the source identity without changing the playlist ID or its song references. Later imports match that identity first and only consider unclaimed playlists by name.
+
 Schema 70 stores the device's UTC offset with each local play in `event.utcOffsetMinutes`. Statistics and Wrapped use the current time zone to select plays and match them across sources. They show the recorded local hour and day unless that day falls outside the selected period. In that case, they keep the recorded hour and use the date in the current time zone. Older plays, YouTube history, imports and Last.fm scrobbles have no recorded offset and use the current time zone.
 
 Pending scrobbles are rows in `pending_scrobble`. The first queue operation migrates valid entries from `pendingScrobblesJson` and clears it only after the insert succeeds; malformed entries move to `corruptPendingScrobblesJson`. Acknowledging a submission deletes only its row.
@@ -462,6 +468,29 @@ Backup restore must roll back to the exact prior settings, and exports must reje
 Android backup snapshots use Room's writer connection: `VACUUM INTO` on API 30+, otherwise a copy of the main file and WAL under an exclusive transaction, checkpointed into the staged copy. Each export stages its snapshot and archive in its own private cache directory, including while the destination provider is opening the output. After a failed Android legacy migration, onboarding can create an empty library while keeping the original database under the private `files/legacy-library-recovery/` directory.
 
 Legacy database conversion removes dangling children covered by cascading foreign keys after the data migrations, then checks all foreign keys. Dangling history provenance keeps its row with a null event reference. Format and lyrics rows without local songs remain intact. Android onboarding and manual restore use this shared conversion, as do desktop and iOS restores. Current backup validation still rejects foreign key violations.
+
+### Import from another app
+
+In **Backup & import**, choose **Import from another app** to merge a raw SQLite database, a ZIP backup or a BitChord JSON export. The importer keeps existing library entries and ignores app settings and local audio files. It identifies databases by their tables and columns. A fork can use the same reader even if it renames the database or backup file.
+
+The table lists Room schema versions that match the import queries. Backup packaging can vary by app release.
+
+| Reader | Database schemas |
+| --- | --- |
+| InnerTune | InnerTune 12, OuterTune 23, ArchiveTune 33, VIVI Music 34, AirBeats 20, AsterTune 23, AuraMusic 34, blazify 40, concerto 12, Echo Music 52, InterTune 27, k-tune 68, Mariana 38, Meld 69, MetroFuse 66, metrolist-lite 38, MetroVerse 40, Mintify 4, musicard 39, Muzza 25, sekai-tune 37, Simple Tube 19, soundsphere 41, StarSound 50, Velune 28, YumaPlayer 39 |
+| InnerTune forks | ArchiveTune by 4nx3b 38, BeatWave 37, Convx 40, Exhale 40, InnerTune by Malopieds 14, LunarTune 33, Lyra Music 27, Mochy Music 34, Natune 39, NomaTune 29, ObscureTune 68, OpenTune by Erorr40 29, SMusic 19 |
+| ViMusic | ViMusic 23, RiMusic 27, ViTune 30, music-you 23, Cubic Music 27, N-Zik 48, SoundPod 35, TwiMusic 30, ViMusic by 4 The People Media 23, ViMusic Rebirth 33, ViMusic Refresh 33, VMusic 34, WEST 24 |
+| Kreate | Kreate 36 and Kreate 3 schemas 1 to 6 |
+| SimpMusic | SimpMusic 1, 5, 10, 14, 19, 22, 26 and 33 |
+| Prism | Prism 13 |
+
+SoundPod 35 matches the ViMusic reader as a raw database. Its JSON export uses a separate format that Metrolist cannot read.
+
+Kreate 3 shares a catalog across profiles. Metrolist imports likes, playlists, history and bookmarks for the most recently active profile. Activate the profile you want before exporting.
+
+BitChord Replay JSON version 1 records monthly totals and the last time each track played that month. Metrolist keeps the total listening time on each song and imports only those recorded timestamps. Individual play durations and earlier timestamps are unavailable. The JSON file limit is 32 MiB.
+
+Auris, BitChard, ChordPlay, Dial, Laya, ReChord, Sonara, TuneTable and Zenith also export version 1 Replay data. Metrolist reads BitChard favorites and playlists and Sonara playlists. For Auden version 2 it reads only the Replay section. MusicBeatSP encrypts listening history and requires a different reader.
 
 ## Integrations
 
