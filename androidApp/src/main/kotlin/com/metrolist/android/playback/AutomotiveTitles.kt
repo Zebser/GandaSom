@@ -13,7 +13,7 @@ private val decorationRegex =
     )
 private val trailingSeparatorRegex = Regex("""\s*[-|•:]+\s*$""")
 
-/** A shorter title for the car screen; the original is kept for search and voice. */
+/** A shorter title for the car, notification and lock screen; the original is kept for search and voice. */
 internal fun String.cleanForCar(): String {
     val cleaned =
         replace(decorationRegex, "")
