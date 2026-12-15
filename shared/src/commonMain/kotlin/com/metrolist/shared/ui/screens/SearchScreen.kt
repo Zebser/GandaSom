@@ -75,6 +75,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.remove_recent_search_action
+import com.metrolist.shared.model.BrowseItem
 import com.metrolist.shared.model.AlbumItem
 import com.metrolist.shared.model.SearchFilter
 import com.metrolist.shared.model.SongItem
@@ -133,6 +134,7 @@ fun SearchScreen(
     searchBarEndPadding: Dp = 0.dp,
     onAlbumPlay: ((AlbumItem) -> Unit)? = null,
     onExploreClick: ((String, String) -> Unit)? = null,
+    onGenreClick: ((BrowseItem) -> Unit)? = null,
 ) {
     val query = uiState.query
     val isQuerySubmitted = uiState.isQuerySubmitted
@@ -216,6 +218,7 @@ fun SearchScreen(
                     modifier = Modifier.weight(1f),
                     onAlbumPlay = onAlbumPlay,
                     onExploreClick = onExploreClick,
+                    onGenreClick = onGenreClick,
                 )
             }
         }

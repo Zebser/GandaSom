@@ -499,6 +499,10 @@ fun SearchScreen(
                             dismissKeyboardAndFocus()
                             navigator.navigate(Screen.Browse(browseId = browseId, title = title))
                         },
+                        onGenreClick = { genre ->
+                            dismissKeyboardAndFocus()
+                            navigator.navigate(Screen.Browse(browseId = genre.id, params = genre.params, title = genre.title))
+                        },
                         onAlbumPlay = { album ->
                             dismissKeyboardAndFocus()
                             playerConnection?.playAlbum(album.id, album.title)

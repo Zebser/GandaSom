@@ -111,6 +111,7 @@ import com.metrolist.shared.generated.resources.search_load_more_failed
 import com.metrolist.shared.generated.resources.search_online_failed
 import com.metrolist.shared.generated.resources.song_type
 import com.metrolist.shared.generated.resources.youtube_request_failed
+import com.metrolist.shared.model.BrowseItem
 import com.metrolist.shared.model.AlbumItem
 import com.metrolist.shared.model.ArtistItem
 import com.metrolist.shared.model.ArtistTiny
@@ -269,6 +270,7 @@ fun SearchContent(
     onAlbumPlay: ((AlbumItem) -> Unit)? = null,
     // Spotify-style "browse all" tiles above the search history; receives a browse ID and its title.
     onExploreClick: ((String, String) -> Unit)? = null,
+    onGenreClick: ((BrowseItem) -> Unit)? = null,
 ) {
     val query = uiState.query
     val isQuerySubmitted = uiState.isQuerySubmitted
@@ -321,6 +323,8 @@ fun SearchContent(
                             text = text,
                             bottomContentPadding = contentPadding.calculateBottomPadding(),
                             isWide = isWide,
+                            genres = if (onGenreClick != null && !isWide) uiState.genres else emptyList(),
+                            onGenreClick = { onGenreClick?.invoke(it) },
                             modifier = Modifier.weight(1f).fillMaxWidth(),
                         )
                         }
@@ -389,6 +393,8 @@ private fun SearchEmptyState(
     text: SearchContentText,
     bottomContentPadding: Dp = 0.dp,
     isWide: Boolean = false,
+    genres: List<BrowseItem> = emptyList(),
+    onGenreClick: (BrowseItem) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var historyItemToRemove by remember { mutableStateOf<String?>(null) }
@@ -570,7 +576,7 @@ private fun SearchEmptyState(
                     }
                 }
             }
-        } else if (recentSearchItems.isEmpty()) {
+        } else if (recentSearchItems.isEmpty() && genres.isEmpty()) {
             item {
                 Box(
                     modifier = Modifier.fillParentMaxSize(),
@@ -584,6 +590,11 @@ private fun SearchEmptyState(
                         modifier = Modifier.padding(horizontal = 16.dp),
                     )
                 }
+            }
+        }
+        if (genres.isNotEmpty()) {
+            item {
+                SearchGenreGrid(genres = genres, onGenreClick = onGenreClick)
             }
         }
     }
@@ -2344,6 +2355,68 @@ private fun SearchExploreTiles(onExploreClick: (String, String) -> Unit) {
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
+            }
+        }
+    }
+}
+
+// Spotify's "Browse all": two columns of coloured tiles, one per mood or genre.
+private val GenreTileColors =
+    listOf(
+        Color(0xFFE13300),
+        Color(0xFF1E3264),
+        Color(0xFF8400E7),
+        Color(0xFF148A08),
+        Color(0xFFE8115B),
+        Color(0xFF27856A),
+        Color(0xFFBA5D07),
+        Color(0xFF503750),
+        Color(0xFF0D73EC),
+        Color(0xFF8D67AB),
+        Color(0xFFDC148C),
+        Color(0xFF477D95),
+    )
+
+@Composable
+private fun SearchGenreGrid(
+    genres: List<BrowseItem>,
+    onGenreClick: (BrowseItem) -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = stringResource(Res.string.mood_and_genres),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(bottom = 4.dp),
+        )
+        genres.chunked(2).forEachIndexed { row, pair ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                pair.forEachIndexed { column, genre ->
+                    Box(
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .height(96.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(GenreTileColors[(row * 2 + column) % GenreTileColors.size])
+                                .clickable(role = Role.Button) { onGenreClick(genre) }
+                                .padding(12.dp),
+                    ) {
+                        Text(
+                            text = genre.title,
+                            color = Color.White,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
         }
     }

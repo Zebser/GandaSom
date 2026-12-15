@@ -4,6 +4,7 @@ import com.metrolist.innertubex.utils.YouTubeUrlParser
 import com.metrolist.shared.api.YouTubeRepository
 import com.metrolist.shared.auth.isDelegationInstallationOf
 import com.metrolist.shared.auth.isVisitorPublicationOf
+import com.metrolist.shared.model.BrowseItem
 import com.metrolist.shared.model.SearchFilter
 import com.metrolist.shared.model.SearchResultPage
 import com.metrolist.shared.model.SearchSuggestions
@@ -58,6 +59,23 @@ class SearchViewModel(
     private var historySession = repository.sessionSnapshot()
 
     init {
+        // Spotify-style "browse all" grid on the idle search screen: YouTube Music's moods and genres.
+        scope.launch {
+            try {
+                val genres =
+                    repository
+                        .getBrowsePageData("FEmusic_moods_and_genres")
+                        .sections
+                        .flatMap { it.items }
+                        .filterIsInstance<BrowseItem>()
+                        .distinctBy { it.id to it.params }
+                _uiState.update { it.copy(genres = genres) }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                // Offline or blocked: the search screen simply shows history without the grid.
+            }
+        }
         sessionJob =
             scope.launch {
                 repository.sessionFlow.collect { resetRemoteHistoryIfSessionChanged() }
@@ -656,6 +674,7 @@ class SearchViewModel(
     }
 
     data class SearchUiState(
+        val genres: List<BrowseItem> = emptyList(),
         val query: String = "",
         val isSearching: Boolean = false,
         val isQuerySubmitted: Boolean = false,
