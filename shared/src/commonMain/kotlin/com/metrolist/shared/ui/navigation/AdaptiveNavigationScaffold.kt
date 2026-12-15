@@ -54,8 +54,6 @@ import androidx.compose.material3.ShortNavigationBar
 import androidx.compose.material3.ShortNavigationBarArrangement
 import androidx.compose.material3.ShortNavigationBarDefaults
 import androidx.compose.material3.ShortNavigationBarItem
-import androidx.compose.material3.ShortNavigationBarItemDefaults
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.WideNavigationRail
@@ -321,52 +319,40 @@ fun <T> AdaptiveNavigationScaffold(
 ) {
     val visibleItems = if (isEditing) items else items.filter { it.visible }
     // Ganda Som's bottom bar follows Spotify: no pill behind the selected tab, just a brighter icon and label.
-    val scheme = MaterialTheme.colorScheme
-    val spotifyBarItemColors =
-        NavigationSuiteDefaults.itemColors(
-            navigationBarItemColors =
-                NavigationBarItemDefaults.colors(
-                    selectedIconColor = scheme.onSurface,
-                    selectedTextColor = scheme.onSurface,
-                    indicatorColor = Color.Transparent,
-                    unselectedIconColor = scheme.onSurfaceVariant,
-                    unselectedTextColor = scheme.onSurfaceVariant,
-                ),
-            shortNavigationBarItemColors =
-                ShortNavigationBarItemDefaults.colors(
-                    selectedIconColor = scheme.onSurface,
-                    selectedTextColor = scheme.onSurface,
-                    selectedIndicatorColor = Color.Transparent,
-                    unselectedIconColor = scheme.onSurfaceVariant,
-                    unselectedTextColor = scheme.onSurfaceVariant,
-                ),
+    val baseScheme = MaterialTheme.colorScheme
+    val navigationScheme =
+        baseScheme.copy(
+            secondaryContainer = Color.Transparent,
+            onSecondaryContainer = baseScheme.onSurface,
+            secondary = baseScheme.onSurface,
         )
     val navigationItems: @Composable () -> Unit = {
         visibleItems.forEach { item ->
             val selected = item.key == selectedKey
-            NavigationSuiteItem(
-                selected = selected,
-                onClick = { onSelect(item.key) },
-                icon = {
-                    AnimatedContent(
-                        targetState = selected,
-                        transitionSpec = {
-                            (fadeIn() + scaleIn(initialScale = 0.8f)) togetherWith
-                                (fadeOut() + scaleOut(targetScale = 0.8f))
-                        },
-                        contentKey = { it },
-                    ) { isSelected ->
-                        Icon(
-                            imageVector = if (isSelected) item.selectedIcon else item.icon,
-                            contentDescription = null,
-                        )
-                    }
-                },
-                label = { Text(item.label, fontFamily = MaterialTheme.typography.labelLarge.fontFamily) },
-                modifier = itemModifier(item.key),
-                navigationSuiteType = navigationSuiteType,
-                colors = spotifyBarItemColors,
-            )
+            MaterialTheme(colorScheme = navigationScheme) {
+                NavigationSuiteItem(
+                    selected = selected,
+                    onClick = { onSelect(item.key) },
+                    icon = {
+                        AnimatedContent(
+                            targetState = selected,
+                            transitionSpec = {
+                                (fadeIn() + scaleIn(initialScale = 0.8f)) togetherWith
+                                    (fadeOut() + scaleOut(targetScale = 0.8f))
+                            },
+                            contentKey = { it },
+                        ) { isSelected ->
+                            Icon(
+                                imageVector = if (isSelected) item.selectedIcon else item.icon,
+                                contentDescription = null,
+                            )
+                        }
+                    },
+                    label = { Text(item.label, fontFamily = MaterialTheme.typography.labelLarge.fontFamily) },
+                    modifier = itemModifier(item.key),
+                    navigationSuiteType = navigationSuiteType,
+                )
+            }
         }
     }
 
