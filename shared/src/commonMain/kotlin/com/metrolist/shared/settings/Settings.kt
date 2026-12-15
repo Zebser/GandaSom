@@ -487,7 +487,7 @@ class Settings(
     var equalizerEnabled by preference(EqualizerEnabledKey, false)
     var audioBoostDb by preference(AudioBoostDbKey, 0f)
     var playerType by preference(PlayerType.CLASSIC)
-    var miniPlayerType by preference(MiniPlayerType.MODERN)
+    var miniPlayerType by preference(MiniPlayerType.VINTAGE)
     var useRoundedRectPlayButton by preference(false)
     var playerActionsAtBottom by preference(PlayerActionsAtBottomKey, false)
     var monochromePlayerControls by preference(MonochromePlayerControlsKey, false)

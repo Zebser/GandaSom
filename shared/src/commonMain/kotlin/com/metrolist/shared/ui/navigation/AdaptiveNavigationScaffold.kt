@@ -54,6 +54,8 @@ import androidx.compose.material3.ShortNavigationBar
 import androidx.compose.material3.ShortNavigationBarArrangement
 import androidx.compose.material3.ShortNavigationBarDefaults
 import androidx.compose.material3.ShortNavigationBarItem
+import androidx.compose.material3.ShortNavigationBarItemDefaults
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.WideNavigationRail
@@ -318,6 +320,27 @@ fun <T> AdaptiveNavigationScaffold(
     content: @Composable () -> Unit,
 ) {
     val visibleItems = if (isEditing) items else items.filter { it.visible }
+    // Ganda Som's bottom bar follows Spotify: no pill behind the selected tab, just a brighter icon and label.
+    val scheme = MaterialTheme.colorScheme
+    val spotifyBarItemColors =
+        NavigationSuiteDefaults.itemColors(
+            navigationBarItemColors =
+                NavigationBarItemDefaults.colors(
+                    selectedIconColor = scheme.onSurface,
+                    selectedTextColor = scheme.onSurface,
+                    indicatorColor = Color.Transparent,
+                    unselectedIconColor = scheme.onSurfaceVariant,
+                    unselectedTextColor = scheme.onSurfaceVariant,
+                ),
+            shortNavigationBarItemColors =
+                ShortNavigationBarItemDefaults.colors(
+                    selectedIconColor = scheme.onSurface,
+                    selectedTextColor = scheme.onSurface,
+                    selectedIndicatorColor = Color.Transparent,
+                    unselectedIconColor = scheme.onSurfaceVariant,
+                    unselectedTextColor = scheme.onSurfaceVariant,
+                ),
+        )
     val navigationItems: @Composable () -> Unit = {
         visibleItems.forEach { item ->
             val selected = item.key == selectedKey
@@ -342,6 +365,7 @@ fun <T> AdaptiveNavigationScaffold(
                 label = { Text(item.label, fontFamily = MaterialTheme.typography.labelLarge.fontFamily) },
                 modifier = itemModifier(item.key),
                 navigationSuiteType = navigationSuiteType,
+                colors = spotifyBarItemColors,
             )
         }
     }
