@@ -5987,4 +5987,5 @@
     <string name="gs_auto_recents">Recents</string>
     <string name="gs_auto_explore">Explore</string>
     <string name="gs_auto_offline">No internet connection. Your library and downloads still work.</string>
+    <string name="gs_auto_shuffle_likes">Shuffle your Liked songs</string>
 </resources>
