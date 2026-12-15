@@ -80,7 +80,8 @@ private fun SongItem.toMediaItem(
         .setMediaMetadata(
             MediaMetadata
                 .Builder()
-                .setTitle(title)
+                // The notification, lock screen and car show this; drop "(Official Video)" and similar noise there.
+                .setTitle(title.cleanForCar())
                 .setArtist(artists.joinToString { it.displayName })
                 .setAlbumTitle(album?.name)
                 .setArtworkUri(artworkUri(thumbnail))
