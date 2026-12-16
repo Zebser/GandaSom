@@ -38,6 +38,7 @@ import com.metrolist.android.locale.AppLocale
 import com.metrolist.android.onboarding.LegacyInstallMigration
 import com.metrolist.android.onboarding.OnboardingManager
 import com.metrolist.android.onboarding.shouldApplyTvContinuePlaybackDefault
+import com.metrolist.android.logging.PersistentLogTree
 import com.metrolist.android.playback.AudioCacheManager
 import com.metrolist.android.playback.DownloadService
 import com.metrolist.android.playback.MusicService
@@ -176,6 +177,8 @@ class App :
         AndroidContextProvider.applicationContext = applicationContext
         val processName = currentProcessName()
         if (processName == packageName) {
+            // Only the main process writes the persisted log, so the helper processes never race on the file.
+            Timber.plant(PersistentLogTree(this))
             Settings.shared.hasCanvasToggle = true
             recovery.run { initializeMainProcess() }
             return

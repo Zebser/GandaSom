@@ -9,6 +9,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.FileProvider
+import com.metrolist.android.logging.PersistentLogTree
 import com.metrolist.android.utils.copyToClipboard
 import com.metrolist.android.utils.startActivitySafely
 import com.metrolist.shared.generated.resources.Res
@@ -71,8 +72,12 @@ private suspend fun exportPlaybackLog(context: Context) {
             withContext(Dispatchers.IO) {
                 val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
                 val dir = File(context.cacheDir, "playback_logs").apply { mkdirs() }
-                val file = File.createTempFile("metrolist-playback-$timestamp-", ".txt", dir)
-                file.writeText(PlaybackEventLog.exportText())
+                val file = File.createTempFile("gandasom-log-$timestamp-", ".txt", dir)
+                // The persisted log survives the app being closed; the event log only covers this run.
+                file.writeText(
+                    "=== Ganda Som log (persisted) ===\n" + PersistentLogTree.readAll(context) +
+                        "\n=== Event log (this run) ===\n" + PlaybackEventLog.exportText(),
+                )
                 FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
             }
         val shareIntent =
