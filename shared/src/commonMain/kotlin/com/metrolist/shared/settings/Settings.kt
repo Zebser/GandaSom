@@ -401,7 +401,8 @@ class Settings(
     var hidePlaylistRecommendations by preference(HidePlaylistRecommendationsKey, false)
     var hideShortSongs by preference(HideShortSongsKey, false)
     var minimumSongDurationSeconds by preference(MinimumSongDurationSecondsKey, 30)
-    var blockAiSlopArtists by preference(BlockAiSlopArtistsKey, true)
+    // Off in Ganda Som: AI covers are part of what the owner listens to; the filter stays one switch away.
+    var blockAiSlopArtists by preference(BlockAiSlopArtistsKey, false)
     var aiSlopBlocklistCache by blobPreference(AiSlopBlocklistCacheKey)
     var aiSlopBlocklistUpdatedAt by preference(AiSlopBlocklistUpdatedAtKey, 0L)
     var knownUploadIdsJson by preference(KnownUploadIdsJsonKey, "")
