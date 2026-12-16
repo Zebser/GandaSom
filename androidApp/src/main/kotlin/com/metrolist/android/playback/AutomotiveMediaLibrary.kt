@@ -500,8 +500,8 @@ internal class AutomotiveMediaLibrary(
                 } catch (error: CancellationException) {
                     throw error
                 } catch (error: Exception) {
-                    // Pinned playlists are local, so Home still has something to play offline.
-                    if (homeItems.isEmpty() && Settings.shared.getAutomotivePinnedPlaylists().isEmpty()) throw error
+                    // Home falls back to local shortcuts and recent songs below, so a YouTube failure never leaves it empty.
+                    Timber.w(error, "Android Auto Home could not load YouTube recommendations")
                 }
             }
             if (identity != currentHomeIdentity()) return@withLock emptyList()
@@ -512,8 +512,27 @@ internal class AutomotiveMediaLibrary(
             BlockedContent.filterItems(homeItems).mapNotNull { item ->
                 val mediaItem = if (item is SongItem) song(item) else browseItem(item)
                 mediaItem?.withGroupTitle(homeGroupTitles[item.id])
-            }
+            } +
+            // Without YouTube recommendations (offline, or not loaded yet) show what was played recently, from the phone.
+            (
+                if (homeItems.isEmpty()) {
+                    val recentTitle = context.getString(R.string.gs_auto_recents)
+                    historySongs().take(HOME_RECENT_SONGS).map { it.withGroupTitle(recentTitle) }
+                } else {
+                    emptyList()
+                }
+            )
         }
+
+    private suspend fun historySongs(): List<MediaItem> =
+        database
+            .dao()
+            .events()
+            .first()
+            .distinctBy { it.song.id }
+            .map { it.song.toSongItem() }
+            .let(::filterSongs)
+            .map(::song)
 
     // Albums, artists and playlists open as folders in Android Auto, from Home and from search.
     private fun browseItem(item: YTItem): MediaItem? =
@@ -793,14 +812,7 @@ internal class AutomotiveMediaLibrary(
                 }
 
                 AutomotiveMediaIds.HISTORY -> {
-                    database
-                        .dao()
-                        .events()
-                        .first()
-                        .distinctBy { it.song.id }
-                        .map { it.song.toSongItem() }
-                        .let(::filterSongs)
-                        .map(::song)
+                    historySongs()
                 }
 
                 AutomotiveMediaIds.LIKED -> {
@@ -2678,6 +2690,8 @@ internal class AutomotiveMediaLibrary(
         const val MOODS_AND_GENRES_BROWSE_ID = "FEmusic_moods_and_genres"
         const val MAX_CACHED_SEARCHES = 32
         const val SEARCH_CACHE_TTL_MS = 2 * 60 * 1000L
+
+        const val HOME_RECENT_SONGS = 12
 
         // Home only changes a few times a day; refetching it every two minutes made the car wait on weak mobile data.
         const val HOME_CACHE_TTL_MS = 30 * 60 * 1000L
