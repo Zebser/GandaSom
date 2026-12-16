@@ -11,6 +11,7 @@ import android.os.Handler
 import android.os.Looper
 import com.metrolist.shared.network.sharedOkHttpClient
 import timber.log.Timber
+import kotlin.concurrent.thread
 import java.security.MessageDigest
 
 class GlobalPlaybackNetworkMonitor(
@@ -154,7 +155,12 @@ class GlobalPlaybackNetworkMonitor(
                     "network-$digest"
                 }
             // Pooled sockets from the previous network (home Wi-Fi before driving off on mobile data) hang until they time out.
-            if (lastScope != null && lastScope != scope) sharedOkHttpClient.connectionPool.evictAll()
+            // Closing TLS sockets does network I/O, which Android forbids on the main thread where this callback runs.
+            if (lastScope != null && lastScope != scope) {
+                thread(name = "gs-evict-connections", isDaemon = true) {
+                    runCatching { sharedOkHttpClient.connectionPool.evictAll() }
+                }
+            }
             if (lastScope != scope) Timber.i("Network changed: %s connected=%s cellular=%s", scope, state.connected, state.isCellular)
             lastScope = scope
             PlaybackNetworkStateAdapter.publish(scope, state.connected, state.isCellular)
