@@ -461,6 +461,12 @@ private fun SearchEmptyState(
         contentPadding = PaddingValues(top = 8.dp, bottom = 8.dp + bottomContentPadding),
         verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
+        // Spotify opens Search on "Browse all"; history follows below it.
+        if (genres.isNotEmpty()) {
+            item {
+                SearchGenreGrid(genres = genres, onGenreClick = onGenreClick)
+            }
+        }
         if (recentSearchItems.isNotEmpty()) {
             item {
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
@@ -592,11 +598,6 @@ private fun SearchEmptyState(
                 }
             }
         }
-        if (genres.isNotEmpty()) {
-            item {
-                SearchGenreGrid(genres = genres, onGenreClick = onGenreClick)
-            }
-        }
     }
 }
 
@@ -614,8 +615,9 @@ private fun RecentSectionTitle(
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.headlineMediumEmphasized,
-            color = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.titleLargeEmphasized,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f),
         )
         if (progressLabel != null) {
@@ -2184,8 +2186,9 @@ private fun SectionHeader(
     modifier: Modifier = Modifier,
     isWide: Boolean = false,
 ) {
-    val titleStyle = MaterialTheme.typography.headlineMediumEmphasized
-    val rowHeight = 64.dp
+    // Spotify-style section headers: compact, bold and white.
+    val titleStyle = MaterialTheme.typography.titleLargeEmphasized
+    val rowHeight = 56.dp
 
     Row(
         modifier =
@@ -2198,7 +2201,8 @@ private fun SectionHeader(
         Text(
             text = title,
             style = titleStyle,
-            color = MaterialTheme.colorScheme.primary,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
         )
     }
