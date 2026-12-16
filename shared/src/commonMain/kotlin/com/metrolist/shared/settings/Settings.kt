@@ -763,7 +763,8 @@ class Settings(
     var lastFmUsername by preference("")
     var lastFmSession by preference("")
     var lastFmSessionExpired by preference(false)
-    var lastFmEnabled by preference(true)
+    // Last.fm is not offered in Ganda Som.
+    var lastFmEnabled by preference(false)
     var lastFmUseNowPlaying by preference(true)
     var lastFmShowFriends by preference(true)
     var lastFmActivityEnabled by preference(true)

@@ -58,6 +58,8 @@ class LastFmArtistCache internal constructor(
         catalogTitles: List<String>,
         client: HttpClient = GlobalInnerTube.client,
     ) = withContext(dispatcher) {
+        // Ganda Som does not use Last.fm: artist pages keep YouTube's own description and photos.
+        if (!LAST_FM_ARTIST_INFO) return@withContext
         refreshLock.withLock {
             val cached = entries.value[artistId]
             val language = contentLanguage()
@@ -116,3 +118,5 @@ class LastFmArtistCache internal constructor(
         }
     }
 }
+
+private const val LAST_FM_ARTIST_INFO = false
