@@ -607,19 +607,17 @@ private fun buildIntegrationsRegistry(
             ScrobbleProvider.SONOSPHERE to ScrobbleSessions.sonosphereAccount.collectAsState().value,
             ScrobbleProvider.TEAL to ScrobbleSessions.tealAccount.collectAsState().value,
         )
-    val scrobbleProviderNames = ScrobbleProvider.entries.associateWith { scrobbleProviderName(it) }
+    // Ganda Som does not offer Last.fm; the other scrobblers stay available.
+    val scrobbleProviders = ScrobbleProvider.entries - ScrobbleProvider.LAST_FM
+    val scrobbleProviderNames = scrobbleProviders.associateWith { scrobbleProviderName(it) }
     var scrobbleProvider by remember {
         mutableStateOf(
-            if (settings.lastFmSessionExpired) {
-                ScrobbleProvider.LAST_FM
-            } else {
-                ScrobbleProvider.entries.firstOrNull { it.scrobbleEnabled && scrobbleAccounts[it] != null } ?: ScrobbleProvider.LAST_FM
-            },
+            scrobbleProviders.firstOrNull { it.scrobbleEnabled && scrobbleAccounts[it] != null } ?: scrobbleProviders.first(),
         )
     }
     val selectedScrobbleAccount = scrobbleAccounts[scrobbleProvider]
     val selectedScrobbleReady = scrobbleProvider.scrobbleEnabled && selectedScrobbleAccount != null
-    val activeScrobblers = ScrobbleProvider.entries.filter { it.scrobbleEnabled && scrobbleAccounts[it] != null }
+    val activeScrobblers = scrobbleProviders.filter { it.scrobbleEnabled && scrobbleAccounts[it] != null }
     val scrobbleTimingEnabled = activeScrobblers.isNotEmpty()
 
     builder.page(
@@ -629,7 +627,7 @@ private fun buildIntegrationsRegistry(
             settingsPageSubtitle(
                 stringResource(Res.string.settings_lastfm_overview),
                 integrationStatus(
-                    ScrobbleProvider.entries.any { it.scrobbleEnabled },
+                    scrobbleProviders.any { it.scrobbleEnabled },
                     activeScrobblers.joinToString { scrobbleProviderNames.getValue(it) },
                     requiresAccount = true,
                 ),
@@ -643,9 +641,9 @@ private fun buildIntegrationsRegistry(
                 id = "scrobbleService",
                 title = stringResource(Res.string.scrobble_service),
                 valueLabel = scrobbleProviderNames.getValue(scrobbleProvider),
-                choices = ScrobbleProvider.entries.map { SettingsChoice(it.name, scrobbleProviderNames.getValue(it)) },
+                choices = scrobbleProviders.map { SettingsChoice(it.name, scrobbleProviderNames.getValue(it)) },
                 selectedChoiceId = scrobbleProvider.name,
-            ) { id -> ScrobbleProvider.entries.firstOrNull { it.name == id }?.let { scrobbleProvider = it } }
+            ) { id -> scrobbleProviders.firstOrNull { it.name == id }?.let { scrobbleProvider = it } }
         }
         group("scrobbleProvider", scrobbleProviderNames.getValue(scrobbleProvider)) {
             switch(
