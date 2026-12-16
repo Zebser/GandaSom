@@ -771,8 +771,9 @@ private fun SearchSuggestionsList(
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                     Text(
                         text = text.suggestions,
-                        style = MaterialTheme.typography.headlineMediumEmphasized,
-                        color = MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.titleLargeEmphasized,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
                         modifier =
                             Modifier
                                 .widthIn(
@@ -802,8 +803,9 @@ private fun SearchSuggestionsList(
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                     Text(
                         text = text.recommended,
-                        style = MaterialTheme.typography.headlineMediumEmphasized,
-                        color = MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.titleLargeEmphasized,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
                         modifier =
                             Modifier
                                 .widthIn(
