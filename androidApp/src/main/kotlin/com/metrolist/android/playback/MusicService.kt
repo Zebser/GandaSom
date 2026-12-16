@@ -3881,6 +3881,7 @@ class MusicService :
         ): ListenableFuture<MediaSession.ConnectionResult> {
             // Car and headless sessions never open the UI, which is the only other place that refreshes the network state.
             (application as App).playbackNetworkMonitor.refresh()
+            Timber.i("Controller connected: %s, network %s", controller.packageName, PlaybackNetworkStateStore.current)
             return if (controller.controllerVersion == MediaSession.ControllerInfo.LEGACY_CONTROLLER_VERSION) {
                 // Legacy browsers block main until this future completes; startup and restore also need main.
                 Futures.immediateFuture(connectionResult(session, controller))

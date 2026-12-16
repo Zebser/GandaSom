@@ -155,6 +155,7 @@ class GlobalPlaybackNetworkMonitor(
                 }
             // Pooled sockets from the previous network (home Wi-Fi before driving off on mobile data) hang until they time out.
             if (lastScope != null && lastScope != scope) sharedOkHttpClient.connectionPool.evictAll()
+            if (lastScope != scope) Timber.i("Network changed: %s connected=%s cellular=%s", scope, state.connected, state.isCellular)
             lastScope = scope
             PlaybackNetworkStateAdapter.publish(scope, state.connected, state.isCellular)
         }

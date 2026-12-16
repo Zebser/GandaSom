@@ -34,13 +34,20 @@ class PlaybackEventBuffer internal constructor(
             }
         }.flowOn(dispatcher)
 
+    /** Optional sink that also receives every event, for example to keep a copy on disk. */
+    var onAppend: ((Lazy<PlaybackEvent>) -> Unit)? = null
+
     internal fun append(event: (Long) -> PlaybackEvent) {
-        synchronized(lock) {
-            val id = ++nextId
-            if (entries.size == capacity) entries.removeFirst()
-            entries.addLast(lazy { event(id) })
-            revision.value++
-        }
+        val entry =
+            synchronized(lock) {
+                val id = ++nextId
+                if (entries.size == capacity) entries.removeFirst()
+                lazy { event(id) }.also {
+                    entries.addLast(it)
+                    revision.value++
+                }
+            }
+        onAppend?.invoke(entry)
     }
 
     internal fun clear() {
