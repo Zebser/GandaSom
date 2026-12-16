@@ -42,6 +42,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
@@ -296,8 +297,9 @@ fun BrowseContent(
                                 item(key = "section_${sectionIndex}_title", span = { GridItemSpan(maxLineSpan) }) {
                                     Text(
                                         section.title,
-                                        style = MaterialTheme.typography.headlineSmallEmphasized,
-                                        color = MaterialTheme.colorScheme.primary,
+                                        style = MaterialTheme.typography.titleLargeEmphasized,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurface,
                                         modifier =
                                             Modifier
                                                 .padding(
