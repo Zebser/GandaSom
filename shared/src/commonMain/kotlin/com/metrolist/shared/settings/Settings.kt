@@ -563,7 +563,8 @@ class Settings(
     var skipSilence by preference(false)
     var skipSilenceInstant by preference(false)
     var keepPausedOnSongChange by preference(KeepPausedOnSongChangeKey, false)
-    var autoSkipNextOnError by preference(false)
+    // Ganda Som is used a lot while driving: a removed or blocked video should not stop the music.
+    var autoSkipNextOnError by preference(true)
     var seekExtraSeconds by preference(false)
     var seekDurationSeconds by preference(SeekDurationSecondsKey, 10)
     var pauseOnMute by preference(PauseOnMuteKey, false)
