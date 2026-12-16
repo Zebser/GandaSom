@@ -196,6 +196,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onEach
@@ -1645,6 +1646,18 @@ class MusicService :
         serviceScope.launch(Dispatchers.IO) {
             PlaybackNetworkStateStore.state.first { it.connected }
             streamResolver.prewarm()
+        }
+        serviceScope.launch {
+            // Android Auto keeps the Home and Explore it got while offline until told to reload them.
+            PlaybackNetworkStateStore.state
+                .map { it.connected }
+                .distinctUntilChanged()
+                .drop(1)
+                .filter { it }
+                .collect {
+                    mediaSession?.notifyChildrenChanged(AutomotiveMediaIds.HOME, Int.MAX_VALUE, null)
+                    mediaSession?.notifyChildrenChanged(AutomotiveMediaIds.EXPLORE, Int.MAX_VALUE, null)
+                }
         }
         serviceScope.launch {
             observeAndroidScrobbles(player) { song, playing, newPlayback ->
