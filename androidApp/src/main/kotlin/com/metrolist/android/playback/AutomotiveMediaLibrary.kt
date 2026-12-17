@@ -509,6 +509,7 @@ internal class AutomotiveMediaLibrary(
             val drivingTitle = context.getString(R.string.android_auto_driving_playlists)
             listOf(shuffleLikesItem().withGroupTitle(drivingTitle)) +
                 Settings.shared.getAutomotivePinnedPlaylists().map { pinnedPlaylist(it).withGroupTitle(drivingTitle) } +
+                yourPicks().map { it.withGroupTitle(context.getString(R.string.gs_auto_your_picks)) } +
             BlockedContent.filterItems(homeItems).mapNotNull { item ->
                 val mediaItem = if (item is SongItem) song(item) else browseItem(item)
                 mediaItem?.withGroupTitle(homeGroupTitles[item.id])
@@ -523,6 +524,60 @@ internal class AutomotiveMediaLibrary(
                 }
             )
         }
+
+    // Spotify's Home opens on what the listener chose lately, not on charts: their most recently changed
+    // playlists, then the albums and artists of the songs they played last, all from the phone's own library.
+    private suspend fun yourPicks(): List<MediaItem> {
+        val playlists =
+            database
+                .dao()
+                .playlistsByUpdatedDateAsc()
+                .first()
+                .asReversed()
+                .mapNotNull { storedPlaylistFolder(it) }
+                .take(YOUR_PICKS_PLAYLISTS)
+        val blockedArtistIds = BlockedContent.artistIds()
+        val recentSongs =
+            database
+                .dao()
+                .events()
+                .first()
+                .asSequence()
+                .map { it.song }
+                .distinctBy { it.id }
+                .take(YOUR_PICKS_HISTORY_DEPTH)
+                .toList()
+        val albums =
+            recentSongs
+                .mapNotNull { song -> song.album?.let { album -> song to album } }
+                .distinctBy { (_, album) -> album.id }
+                .filterNot { (song, _) -> song.artists.any { it.id.isNotBlank() && it.id in blockedArtistIds } }
+                .take(YOUR_PICKS_ALBUMS)
+                .map { (song, album) ->
+                    folder(
+                        mediaId = AutomotiveMediaIds.album(album.id),
+                        title = album.title.cleanForCar(),
+                        mediaType = MediaMetadata.MEDIA_TYPE_ALBUM,
+                        artwork = album.thumbnailUrl ?: song.thumbnailUrl,
+                        subtitle = song.artists.joinToString { it.displayName },
+                    )
+                }
+        val artists =
+            recentSongs
+                .flatMap { it.artists }
+                .filter { it.id.isNotBlank() && it.id !in blockedArtistIds }
+                .distinctBy { it.id }
+                .take(YOUR_PICKS_ARTISTS)
+                .map { artist ->
+                    folder(
+                        mediaId = AutomotiveMediaIds.artist(artist.id),
+                        title = artist.displayName,
+                        mediaType = MediaMetadata.MEDIA_TYPE_ARTIST,
+                        artwork = artist.thumbnailUrl,
+                    )
+                }
+        return playlists + albums + artists
+    }
 
     private suspend fun historySongs(): List<MediaItem> =
         database
@@ -2692,6 +2747,10 @@ internal class AutomotiveMediaLibrary(
         const val SEARCH_CACHE_TTL_MS = 2 * 60 * 1000L
 
         const val HOME_RECENT_SONGS = 12
+        const val YOUR_PICKS_PLAYLISTS = 4
+        const val YOUR_PICKS_ALBUMS = 6
+        const val YOUR_PICKS_ARTISTS = 4
+        const val YOUR_PICKS_HISTORY_DEPTH = 100
 
         // Home only changes a few times a day; refetching it every two minutes made the car wait on weak mobile data.
         const val HOME_CACHE_TTL_MS = 30 * 60 * 1000L
