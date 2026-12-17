@@ -2941,4 +2941,5 @@
     <string name="gs_auto_explore">Explorar</string>
     <string name="gs_auto_offline">Sem ligação à internet. A tua biblioteca e as transferências continuam a funcionar.</string>
     <string name="gs_auto_shuffle_likes">Gostos em modo aleatório</string>
+    <string name="gs_auto_your_picks">As tuas escolhas</string>
 </resources>
