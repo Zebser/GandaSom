@@ -534,10 +534,8 @@ internal class AutomotiveMediaLibrary(
                 .playlistsByUpdatedDateAsc()
                 .first()
                 .asReversed()
-                .asSequence()
                 .mapNotNull { storedPlaylistFolder(it) }
                 .take(YOUR_PICKS_PLAYLISTS)
-                .toList()
         val blockedArtistIds = BlockedContent.artistIds()
         val recentSongs =
             database
