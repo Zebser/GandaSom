@@ -867,7 +867,12 @@ internal class AutomotiveMediaLibrary(
                 }
 
                 AutomotiveMediaIds.HISTORY -> {
-                    historySongs()
+                    // Spotify's Recents shows the collections played lately (Liked Songs, albums, playlists,
+                    // artists) as tiles; the individual songs follow below.
+                    val songsTitle = context.getString(R.string.songs)
+                    listOf(folder(AutomotiveMediaIds.LIKED, context.getString(R.string.liked_songs), icon = R.drawable.auto_lib_liked)) +
+                        yourPicks() +
+                        historySongs().map { it.withGroupTitle(songsTitle) }
                 }
 
                 AutomotiveMediaIds.LIKED -> {
