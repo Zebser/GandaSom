@@ -5,6 +5,7 @@
 
 package com.metrolist.android
 
+import com.metrolist.shared.state.applyContentRegion
 import android.app.Application
 import android.app.UiModeManager
 import android.app.WallpaperManager
@@ -181,6 +182,16 @@ class App :
             Timber.plant(PersistentLogTree(this))
             Settings.shared.hasCanvasToggle = true
             recovery.run { initializeMainProcess() }
+            // Android Auto and notification playback start the service without ever opening the UI, which was the
+            // only place applying the content region. Without it, player requests carried the raw device locale
+            // (e.g. "en-US-u-fw-mon-mu-celsius", gl=US) and YouTube rejected some tracks as unavailable.
+            runCatching {
+                GlobalYouTube.applyContentRegion(
+                    contentCountry = Settings.shared.contentCountry,
+                    contentLanguage = Settings.shared.contentLanguage,
+                    systemLocale = AppLocale.systemLocale(this),
+                )
+            }.onFailure { Timber.w(it, "Could not apply the content region at start-up") }
             return
         }
         setResourceReaderAndroidContext(applicationContext)
