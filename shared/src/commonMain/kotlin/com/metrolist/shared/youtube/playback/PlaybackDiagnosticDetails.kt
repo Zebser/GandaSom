@@ -32,7 +32,7 @@ internal fun presenceLabel(bytes: ByteArray?): String =
 fun playbackEnvironmentSnapshot(): Map<String, String> =
     buildMap {
         putAll(playbackLogPlatformDetails())
-        runCatching { put("appVersion", BuildConfig.APP_VERSION) }
+        runCatching { put("appVersion", BuildConfig.DISPLAY_VERSION) }
             .onFailure { error -> put("appVersion", "unavailable: ${error::class.simpleName}") }
         runCatching { putAll(Settings.shared.toPlaybackLogDetails()) }
             .onFailure { error ->
