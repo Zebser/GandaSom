@@ -505,11 +505,16 @@ internal class AutomotiveMediaLibrary(
                 }
             }
             if (identity != currentHomeIdentity()) return@withLock emptyList()
-            // Pinned driving playlists come first on Home, where the driver lands, like Spotify's shortcuts.
-            val drivingTitle = context.getString(R.string.android_auto_driving_playlists)
-            listOf(shuffleLikesItem().withGroupTitle(drivingTitle)) +
-                Settings.shared.getAutomotivePinnedPlaylists().map { pinnedPlaylist(it).withGroupTitle(drivingTitle) } +
-                yourPicks().map { it.withGroupTitle(context.getString(R.string.gs_auto_your_picks)) } +
+            // Android Auto starts a new row for every group title, so the Liked songs shortcut, the pinned driving
+            // playlists and the picks share one title: a shortcut alone in its row looks like the whole screen.
+            val pins = Settings.shared.getAutomotivePinnedPlaylists()
+            val pinnedFolderIds = pins.mapNotNull(::pinnedPlaylistFolderId).toSet()
+            val picksTitle = context.getString(R.string.gs_auto_your_picks)
+            val picks =
+                listOf(shuffleLikesItem()) +
+                    pins.map(::pinnedPlaylist) +
+                    yourPicks().filterNot { it.mediaId in pinnedFolderIds }
+            picks.map { it.withGroupTitle(picksTitle) } +
             BlockedContent.filterItems(homeItems).mapNotNull { item ->
                 val mediaItem = if (item is SongItem) song(item) else browseItem(item)
                 mediaItem?.withGroupTitle(homeGroupTitles[item.id])
