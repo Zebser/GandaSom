@@ -70,7 +70,7 @@ internal fun rememberCopyAppDiagnostics(isSignedIn: Boolean): () -> Unit {
             clipboard.setText(
                 getString(
                     Res.string.diagnostics_report,
-                    BuildConfig.APP_VERSION,
+                    BuildConfig.DISPLAY_VERSION,
                     device.platform,
                     device.version,
                     device.device,

@@ -370,7 +370,7 @@ internal fun AccountMenuContent(
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(
-                stringResource(Res.string.account_menu_title, BuildConfig.APP_VERSION),
+                stringResource(Res.string.account_menu_title, BuildConfig.DISPLAY_VERSION),
                 modifier = Modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClick = copyDiagnostics).padding(12.dp),
                 style = MaterialTheme.typography.labelLarge,
                 color = colorScheme.primary,

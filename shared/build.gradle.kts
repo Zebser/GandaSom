@@ -745,6 +745,14 @@ val generateBuildConfig =
                 .orElse("")
                 .get()
         inputs.property("appVersion", appVersion)
+        // Ganda Som releases are numbered gs-<GitHub run number>; appVersion only tracks the Metrolist base.
+        val gsBuildNumber =
+            providers
+                .environmentVariable("GS_BUILD_NUMBER")
+                .orNull
+                ?.toIntOrNull()
+                ?: 0
+        inputs.property("displayVersion", if (gsBuildNumber > 0) "gs-$gsBuildNumber · $appVersion" else appVersion)
         inputs.property("sourceRevision", sourceRevision)
         inputs.property("bundledLanguageTags", bundledLanguageTags.joinToString(","))
 
@@ -771,6 +779,7 @@ val generateBuildConfig =
                     const val LYPRIO_BASE_URL = "${inputs.properties["lyprioBaseUrl"]}"
                     const val LYPRIO_HMAC_KEY = "${inputs.properties["lyprioHmacKey"]}"
                     const val APP_VERSION = "${inputs.properties["appVersion"]}"
+                    const val DISPLAY_VERSION = "${inputs.properties["displayVersion"]}"
                     const val SOURCE_REVISION = "${inputs.properties["sourceRevision"]}"
                     const val BUNDLED_LANGUAGE_TAGS = "${inputs.properties["bundledLanguageTags"]}"
                     const val DEBUG = ${inputs.properties["debug"]}

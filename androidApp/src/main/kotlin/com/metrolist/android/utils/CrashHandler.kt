@@ -11,6 +11,7 @@ import android.os.Build
 import android.os.Process
 import com.metrolist.android.BuildConfig
 import com.metrolist.android.ui.screens.CrashActivity
+import com.metrolist.shared.BuildConfig as SharedBuildConfig
 import com.metrolist.shared.crash.CrashReport
 import com.metrolist.shared.crash.FatalCrashHandler
 import com.metrolist.shared.crash.FileCrashStore
@@ -31,7 +32,7 @@ object CrashHandler {
     ): String {
         val report =
             CrashReport.create(
-                "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+                "${SharedBuildConfig.DISPLAY_VERSION} (${BuildConfig.VERSION_CODE})",
                 "Android ${Build.VERSION.RELEASE} (${Build.VERSION.SDK_INT}) / ${Build.MANUFACTURER} ${Build.MODEL} / ${thread.name}",
                 error,
             )
